@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Kanban Board</title>
+
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:Arial}
+body{
+    background:linear-gradient(120deg,#2c3e50,#4ca1af);
+    padding:20px;color:white;
+}
+h1{text-align:center;margin-bottom:20px;}
+
+.board{
+    display:flex;
+    gap:20px;
+    justify-content:center;
+}
+
+.column{
+    background:#111;
+    padding:15px;
+    border-radius:12px;
+    width:300px;
+}
+
+.column h2{text-align:center;margin-bottom:10px;}
+
+.task{
+    background:#222;
+    padding:10px;
+    margin-top:10px;
+    border-radius:8px;
+    cursor:grab;
+}
+
+.add{
+    display:flex;
+    gap:5px;
+}
+input{
+    flex:1;
+    padding:6px;
+    border-radius:6px;
+    border:none;
+}
+button{
+    padding:6px 10px;
+    border:none;
+    border-radius:6px;
+    background:#00c853;
+    color:white;
+}
+</style>
+</head>
+
+<body>
+
+<h1>🧩 Kanban Board</h1>
+
+<div class="board">
+
+<div class="column" ondrop="drop(event,'todo')" ondragover="allowDrop(event)">
+    <h2>Todo</h2>
+    <div class="add">
+        <input id="todoInput" placeholder="New task">
+        <button onclick="addTask('todo')">Add</button>
+    </div>
+    <div id="todo"></div>
+</div>
+
+<div class="column" ondrop="drop(event,'doing')" ondragover="allowDrop(event)">
+    <h2>Doing</h2>
+    <div id="doing"></div>
+</div>
+
+<div class="column" ondrop="drop(event,'done')" ondragover="allowDrop(event)">
+    <h2>Done</h2>
+    <div id="done"></div>
+</div>
+
+</div>
+
+<script>
+let board = JSON.parse(localStorage.getItem("board")) || {
+    todo:[], doing:[], done:[]
+};
+
+function save(){
+    localStorage.setItem("board",JSON.stringify(board));
+}
+
+function addTask(col){
+    const input=document.getElementById("todoInput");
+    if(!input.value) return;
+    board[col].push(input.value);
+    input.value="";
+    save(); render();
+}
+
+function render(){
+    ["todo","doing","done"].forEach(col=>{
+        const container=document.getElementById(col);
+        container.innerHTML="";
+        board[col].forEach((task,i)=>{
+            const div=document.createElement("div");
+            div.className="task";
+            div.draggable=true;
+            div.ondragstart=e=>e.dataTransfer.setData("text",col+","+i);
+            div.innerHTML=`${task} ❌`;
+            div.onclick=()=>{board[col].splice(i,1);save();render();}
+            container.appendChild(div);
+        });
+    });
+}
+
+function allowDrop(e){ e.preventDefault(); }
+
+function drop(e,newCol){
+    const data=e.dataTransfer.getData("text").split(",");
+    const task=board[data[0]][data[1]];
+    board[data[0]].splice(data[1],1);
+    board[newCol].push(task);
+    save(); render();
+}
+
+render();
+</script>
+
+</body>
+</html>
